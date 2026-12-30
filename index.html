@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,25 +36,56 @@
 
     <!-- Name Onboarding Modal -->
     <div id="name-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in text-center">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in text-center max-h-[92vh] overflow-y-auto">
             <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
                 💃
             </div>
-            <h1 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Wedding Dance Planner</h1>
-            <p class="text-slate-500 text-sm mb-6">Enter your name so we can track your RSVP, dance teams, and votes.</p>
-            <form id="name-form" class="space-y-4">
-                <input type="text" id="guest-name-input" required placeholder="e.g., Priya Sharma" autocomplete="name"
-                    class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base transition">
+            <h1 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Wedding Dance Planner</h1>
+            <p class="text-slate-500 text-xs sm:text-sm mb-5">Join your family group using a code, or create a new family space.</p>
+
+            <!-- Family Tree Step -->
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-semibold">
+                <button type="button" id="mode-create-family" onclick="switchFamilyMode('create')"
+                    class="flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+                    Create Family
+                </button>
+                <button type="button" id="mode-join-family" onclick="switchFamilyMode('join')"
+                    class="flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-800 transition">
+                    Join with Code
+                </button>
+            </div>
+
+            <form id="name-form" class="space-y-3.5 text-left">
+                <!-- Create Family Fields -->
+                <div id="family-create-fields" class="space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Family / Wedding Name</label>
+                    <input type="text" id="family-name-input" placeholder="e.g., Sharma Wedding"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition">
+                    <p class="text-[11px] text-slate-400">A unique family code will be generated automatically for sharing.</p>
+                </div>
+
+                <!-- Join Family Fields -->
+                <div id="family-join-fields" class="hidden space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Family Unique Code</label>
+                    <input type="text" id="family-code-input" placeholder="e.g., SHA492" uppercase
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm font-mono uppercase tracking-widest transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Your Name</label>
+                    <input type="text" id="guest-name-input" required placeholder="e.g., Priya Sharma" autocomplete="name"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition">
+                </div>
 
                 <!-- Host Selection in Popup -->
-                <div class="text-left bg-purple-50/70 border border-purple-100 rounded-xl p-3.5">
+                <div class="text-left bg-purple-50/70 border border-purple-100 rounded-xl p-3">
                     <div id="popup-host-empty">
                         <label class="flex items-center gap-2.5 cursor-pointer select-none">
                             <input type="checkbox" id="popup-is-host-checkbox" class="w-4 h-4 accent-purple-600 rounded">
-                            <span class="text-sm font-medium text-slate-700">Are you the Host? <span class="text-xs text-slate-400">(Only 1 host)</span></span>
+                            <span class="text-xs sm:text-sm font-medium text-slate-700">Are you the Host? <span class="text-xs text-slate-400">(Only 1 host)</span></span>
                         </label>
                     </div>
-                    <div id="popup-host-taken" class="hidden flex flex-col gap-1.5">
+                    <div id="popup-host-taken" class="hidden flex flex-col gap-1">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-semibold text-purple-800 flex items-center gap-1">
                                 <span>✨</span> Current Host: <span id="popup-current-host-name" class="underline"></span>
@@ -68,8 +100,8 @@
                 </div>
 
                 <button type="submit"
-                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3.5 rounded-xl shadow-md hover:shadow-lg transition text-base">
-                    Enter Planner
+                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3.5 rounded-xl shadow-md hover:shadow-lg transition text-sm sm:text-base">
+                    Enter Family Planner
                 </button>
             </form>
         </div>
@@ -180,6 +212,26 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <!-- Active Family Code Badge -->
+                <button onclick="openShareModal()" id="family-badge" title="Click to share family code"
+                    class="hidden sm:flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 px-3 py-1.5 rounded-full text-xs font-bold font-mono transition border border-purple-200">
+                    <span>👨‍👩‍👧‍👦</span>
+                    <span id="header-family-code">------</span>
+                </button>
+
+                <!-- Save / Load Temp File (JSON) -->
+                <button onclick="exportDataFile()" title="Save temp backup file"
+                    class="flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-600 px-2.5 py-1.5 rounded-full text-xs font-medium transition border border-slate-200">
+                    <span>💾</span>
+                    <span class="hidden md:inline">Save</span>
+                </button>
+                <label title="Load temp backup file"
+                    class="cursor-pointer flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-600 px-2.5 py-1.5 rounded-full text-xs font-medium transition border border-slate-200">
+                    <span>📂</span>
+                    <span class="hidden md:inline">Load</span>
+                    <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importDataFile(event)">
+                </label>
+
                 <!-- Current User Pill -->
                 <button onclick="openModal('name-modal')" id="user-pill"
                     class="flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition border border-rose-200">
@@ -346,106 +398,89 @@
 
         let guestId = null;
         let guestName = '';
+        let familyName = '';
+        let familyCode = '';
+        let familyMode = 'create';
         let adminMode = false;
         let currentTab = 'teams';
         let approvalThreshold = 3;
 
-        // In-memory state (works offline / in preview if Firebase isn't configured)
-        let guests = [
-            { id: 'demo-1', name: 'Ananya (Bride)', rsvp: 'coming', isHost: true },
-            { id: 'demo-2', name: 'Rohan (Groom)', rsvp: 'coming', isHost: true },
-            { id: 'demo-3', name: 'Kavya', rsvp: 'maybe', isHost: false }
-        ];
-        let teams = [
-            {
-                id: 'team-1',
-                name: 'Bride & Friends Flash Mob',
-                song: 'London Thumakda',
-                notes: 'Bright sunglasses & dupattas!',
-                members: [{ id: 'demo-1', name: 'Ananya (Bride)' }],
-                votes: ['demo-1', 'demo-2', 'demo-3'],
-                slot: 'Slot 1 — 8:00 PM'
-            },
-            {
-                id: 'team-2',
-                name: 'Groom Squad Bhangra',
-                song: 'Mundian To Bach Ke',
-                notes: 'High energy, practice on Saturday',
-                members: [{ id: 'demo-2', name: 'Rohan (Groom)' }],
-                votes: ['demo-2'],
-                slot: ''
-            }
-        ];
+        // Clean empty state (no dummy data)
+        let guests = [];
+        let teams = [];
 
-        // Initialize Firebase if available in environment
-        async function initFirebase() {
-            if (typeof __firebase_config === 'undefined') {
-                document.getElementById('sync-status').textContent = 'Demo Mode (Single Session)';
-                document.getElementById('sync-status').className = 'text-[10px] sm:text-xs text-amber-600 font-medium leading-none';
-                return;
-            }
-            try {
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-                currentUser = auth.currentUser;
-                document.getElementById('sync-status').textContent = 'Live Sync On';
-                setupRealtimeListeners();
-            } catch (err) {
-                console.warn('Firebase init failed, running in-memory:', err);
-                document.getElementById('sync-status').textContent = 'Offline Mode';
-            }
+        // Generate unique 6-character family code from family name
+        function generateFamilyCode(name) {
+            const prefix = (name || 'FAM').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X');
+            const digits = Math.floor(100 + Math.random() * 900);
+            return `${prefix}${digits}`;
         }
 
-        function setupRealtimeListeners() {
-            if (!db || !currentUser) return;
+        // Switch Create vs Join Family tab in popup
+        window.switchFamilyMode = function(mode) {
+            familyMode = mode;
+            const createBtn = document.getElementById('mode-create-family');
+            const joinBtn = document.getElementById('mode-join-family');
+            const createFields = document.getElementById('family-create-fields');
+            const joinFields = document.getElementById('family-join-fields');
+            if (mode === 'create') {
+                createBtn.className = 'flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                joinBtn.className = 'flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-800 transition';
+                createFields.classList.remove('hidden');
+                joinFields.classList.add('hidden');
+            } else {
+                joinBtn.className = 'flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                createBtn.className = 'flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-800 transition';
+                joinFields.classList.remove('hidden');
+                createFields.classList.add('hidden');
+            }
+        };
 
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_guests'), (snap) => {
-                guests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, (err) => console.error('Guests listener error:', err));
+        // Save current family data to a downloadable temp JSON file
+        window.exportDataFile = function() {
+            const payload = {
+                familyName,
+                familyCode,
+                approvalThreshold,
+                guests,
+                teams,
+                exportedAt: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `wedding-dance-${familyCode || 'backup'}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Temp data file saved! 💾');
+        };
 
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_teams'), (snap) => {
-                teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, (err) => console.error('Teams listener error:', err));
-
-            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'dance_settings', 'config'), (snap) => {
-                if (snap.exists() && snap.data().threshold) {
-                    approvalThreshold = Number(snap.data().threshold);
-                    document.getElementById('threshold-input').value = approvalThreshold;
+        // Load family data back from a temp JSON file
+        window.importDataFile = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.familyCode) {
+                        familyCode = data.familyCode;
+                        familyName = data.familyName || '';
+                        document.getElementById('header-family-code').textContent = familyCode;
+                        document.getElementById('family-badge').classList.remove('hidden');
+                    }
+                    if (data.approvalThreshold) approvalThreshold = Number(data.approvalThreshold);
+                    guests = Array.isArray(data.guests) ? data.guests : [];
+                    teams = Array.isArray(data.teams) ? data.teams : [];
                     renderAll();
+                    showToast('Data loaded from temp file! 📂');
+                } catch (err) {
+                    showToast('Invalid JSON backup file', 'error');
                 }
-            }, (err) => console.error('Settings listener error:', err));
-        }
-
-        // Utility: Escape HTML
-        function escapeHtml(str) {
-            return String(str || '').replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
-
-        // Utility: Toast
-        window.showToast = function(msg, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
-            el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in pointer-events-auto`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transition = 'opacity 0.25s';
-                setTimeout(() => el.remove(), 250);
-            }, 2600);
+            };
+            reader.readAsText(file);
+            event.target.value = '';
         };
 
         // Modals
@@ -558,6 +593,38 @@
             const val = document.getElementById('guest-name-input').value.trim();
             if (!val) return;
             const wantsHost = document.getElementById('popup-is-host-checkbox').checked;
+
+            // Handle Family Name / Unique Code
+            if (familyMode === 'create') {
+                const fName = document.getElementById('family-name-input').value.trim();
+                if (!fName) {
+                    showToast('Please enter a Family / Wedding Name', 'error');
+                    return;
+                }
+                familyName = fName;
+                if (!familyCode) {
+                    familyCode = generateFamilyCode(fName);
+                }
+            } else {
+                const fCode = document.getElementById('family-code-input').value.trim().toUpperCase();
+                if (!fCode) {
+                    showToast('Please enter a Family Code', 'error');
+                    return;
+                }
+                familyCode = fCode;
+            }
+
+            // Update URL with family code so sharing retains the room
+            try {
+                const url = new URL(window.location.href);
+                if (!url.protocol.startsWith('blob') && !url.protocol.startsWith('about')) {
+                    url.searchParams.set('code', familyCode);
+                    window.history.replaceState({}, '', url.toString());
+                }
+            } catch (err) { /* ignore in sandboxed frames */ }
+
+            document.getElementById('header-family-code').textContent = familyCode;
+            document.getElementById('family-badge').classList.remove('hidden');
 
             guestName = val;
             guestId = currentUser ? currentUser.uid : 'guest-' + val.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -911,14 +978,85 @@
 
         // Boot
         window.onload = async function() {
+            // Check URL for shared family code (?code=XXXXXX)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const sharedCode = params.get('code');
+                if (sharedCode) {
+                    familyCode = sharedCode.toUpperCase();
+                    document.getElementById('family-code-input').value = familyCode;
+                    switchFamilyMode('join');
+                    document.getElementById('header-family-code').textContent = familyCode;
+                    document.getElementById('family-badge').classList.remove('hidden');
+                }
+            } catch (err) { /* ignore */ }
+
             renderAll();
             openModal('name-modal');
             await initFirebase();
         };
 
+        // Initialize Firebase safely (falls back to local mode on GitHub Pages / preview)
+        async function initFirebase() {
+            const syncEl = document.getElementById('sync-status');
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                if (syncEl) syncEl.textContent = 'Local Mode (Use Save/Load)';
+                return;
+            }
+            try {
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                if (syncEl) syncEl.textContent = 'Live Sync Active';
+                setupRealtimeListeners();
+            } catch (err) {
+                console.error('Firebase init failed:', err);
+                if (syncEl) syncEl.textContent = 'Local Mode (Use Save/Load)';
+            }
+        }
+
+        function setupRealtimeListeners() {
+            if (!db) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_guests'), (snap) => {
+                guests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_teams'), (snap) => {
+                teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, (err) => console.error(err));
+
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'dance_settings', 'config'), (snap) => {
+                if (snap.exists() && snap.data().threshold) {
+                    approvalThreshold = Number(snap.data().threshold);
+                    const input = document.getElementById('threshold-input');
+                    if (input) input.value = approvalThreshold;
+                    renderAll();
+                }
+            }, (err) => console.error(err));
+        }
+
         // Share Modal Functions
         window.openShareModal = function() {
-            const url = window.location.href;
+            let url = window.location.href;
+            try {
+                const u = new URL(url);
+                if (familyCode && !u.protocol.startsWith('blob') && !u.protocol.startsWith('about')) {
+                    u.searchParams.set('code', familyCode);
+                    url = u.toString();
+                }
+            } catch (err) { /* ignore */ }
             const isPreview = url.startsWith('blob:') || url.startsWith('about:') || url.includes('srcdoc');
             const urlInput = document.getElementById('share-url-input');
             const warning = document.getElementById('preview-warning');
@@ -947,7 +1085,8 @@
 
         window.shareOnWhatsApp = function() {
             const url = document.getElementById('share-url-input')?.value || window.location.href;
-            const text = `Join our Wedding Dance Planner! Mark your RSVP, join a dance team, and vote on songs: ${url}`;
+            const codeText = familyCode ? `\nFamily Code: *${familyCode}*` : '';
+            const text = `Join our Wedding Dance Planner!${codeText}\nMark your RSVP, join a dance team, and vote on songs: ${url}`;
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         };
     </script>
