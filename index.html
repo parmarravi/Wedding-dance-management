@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Dance Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #fff7ed 50%, #fefce8 100%);
+            min-height: 100vh;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Name Onboarding Modal -->
+    <div id="name-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in text-center">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
+                💃
+            </div>
+            <h1 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Wedding Dance Planner</h1>
+            <p class="text-slate-500 text-sm mb-6">Enter your name so we can track your RSVP, dance teams, and votes.</p>
+            <form id="name-form" class="space-y-4">
+                <input type="text" id="guest-name-input" required placeholder="e.g., Priya Sharma" autocomplete="name"
+                    class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base transition">
+
+                <!-- Host Selection in Popup -->
+                <div class="text-left bg-purple-50/70 border border-purple-100 rounded-xl p-3.5">
+                    <div id="popup-host-empty">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="popup-is-host-checkbox" class="w-4 h-4 accent-purple-600 rounded">
+                            <span class="text-sm font-medium text-slate-700">Are you the Host? <span class="text-xs text-slate-400">(Only 1 host)</span></span>
+                        </label>
+                    </div>
+                    <div id="popup-host-taken" class="hidden flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-purple-800 flex items-center gap-1">
+                                <span>✨</span> Current Host: <span id="popup-current-host-name" class="underline"></span>
+                            </span>
+                            <button type="button" onclick="enableChangeHostInPopup()"
+                                class="text-xs font-bold text-purple-600 hover:text-purple-800 underline transition">
+                                Change
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Click Change if you want to take over as the host.</p>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3.5 rounded-xl shadow-md hover:shadow-lg transition text-base">
+                    Enter Planner
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Team Modal -->
+    <div id="team-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in relative">
+            <button onclick="closeModal('team-modal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-2 rounded-full hover:bg-slate-100 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <h2 class="font-serif-display text-2xl font-bold text-slate-900 mb-1">Propose a Dance Team</h2>
+            <p class="text-slate-500 text-sm mb-5">Start a new performance idea for others to join and vote on.</p>
+            <form id="team-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Team / Act Name</label>
+                    <input type="text" id="team-name-input" required placeholder="e.g., Bride's Cousins Squad"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Song Idea</label>
+                    <input type="text" id="team-song-input" placeholder="e.g., Gallan Goodiyaan"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Notes (optional)</label>
+                    <textarea id="team-notes-input" rows="2" placeholder="Props, vibe, dress code, etc."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition resize-none"></textarea>
+                </div>
+                <button type="submit"
+                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3 rounded-xl shadow-md transition">
+                    Create Team & Join
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Slot Modal -->
+    <div id="admin-slot-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in relative">
+            <button onclick="closeModal('admin-slot-modal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-2 rounded-full hover:bg-slate-100 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <h2 class="font-serif-display text-2xl font-bold text-slate-900 mb-1">Assign Performance Slot</h2>
+            <p class="text-slate-500 text-sm mb-5" id="slot-modal-team-name">Set the official time slot for this team.</p>
+            <form id="admin-slot-form" class="space-y-4">
+                <input type="hidden" id="slot-team-id">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Slot Time / Order</label>
+                    <input type="text" id="slot-time-input" placeholder="e.g., Slot 2 — 8:15 PM"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm transition">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit"
+                        class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl shadow-md transition">
+                        Save Slot
+                    </button>
+                    <button type="button" onclick="clearTeamSlot()"
+                        class="px-4 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-sm transition">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="share-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 fade-in relative">
+            <button onclick="closeModal('share-modal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-2 rounded-full hover:bg-slate-100 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                💌
+            </div>
+            <h2 class="font-serif-display text-2xl font-bold text-slate-900 mb-1">Share with Family</h2>
+            <p class="text-slate-500 text-sm mb-4">Send this link to your family WhatsApp group so everyone can RSVP, join teams, and vote.</p>
+
+            <div id="preview-warning" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 mb-4">
+                <strong>Note:</strong> You are currently inside a private preview. To get a working link for your family, download/save this file as <code>index.html</code> and drag it onto <strong>app.netlify.com/drop</strong> (free &amp; instant).
+            </div>
+
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="share-url-input" readonly
+                    class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 outline-none truncate">
+                <button onclick="copyShareUrlFromModal()"
+                    class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition whitespace-nowrap">
+                    Copy
+                </button>
+            </div>
+
+            <button onclick="shareOnWhatsApp()"
+                class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <span>💬</span> Share on WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-rose-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-2xl">💃</span>
+                <div class="min-w-0">
+                    <h1 class="font-serif-display text-lg sm:text-xl font-bold text-slate-900 truncate leading-tight">Wedding Dance Planner</h1>
+                    <p id="sync-status" class="text-[10px] sm:text-xs text-emerald-600 font-medium leading-none">Ready</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Current User Pill -->
+                <button onclick="openModal('name-modal')" id="user-pill"
+                    class="flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition border border-rose-200">
+                    <span>👤</span>
+                    <span id="header-user-name" class="max-w-[90px] sm:max-w-[140px] truncate">Guest</span>
+                </button>
+
+                <!-- Admin Mode Toggle -->
+                <button onclick="toggleAdminMode()" id="admin-toggle-btn"
+                    class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-600 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition border border-slate-200">
+                    <span>🛡️</span>
+                    <span class="hidden sm:inline">Admin</span>
+                </button>
+
+                <!-- Share Link -->
+                <button onclick="openShareModal()"
+                    class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                    <span class="hidden sm:inline">Share</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Personal RSVP Banner -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-rose-100 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Are you dancing with us?</h2>
+                <p class="text-sm text-slate-500">Mark your attendance and whether you're helping host the event.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                <button onclick="setRSVP('coming')" id="rsvp-coming"
+                    class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50">
+                    <span>✅</span> Coming
+                </button>
+                <button onclick="setRSVP('maybe')" id="rsvp-maybe"
+                    class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:border-amber-300 hover:bg-amber-50">
+                    <span>🤔</span> Maybe
+                </button>
+                <button onclick="setRSVP('not_coming')" id="rsvp-not_coming"
+                    class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:border-rose-300 hover:bg-rose-50">
+                    <span>❌</span> Can't Make It
+                </button>
+                <!-- Are you Hosting Option -->
+                <button onclick="toggleHosting()" id="btn-hosting"
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:border-purple-300 hover:bg-purple-50">
+                    <span>✨</span> I'm Hosting
+                </button>
+            </div>
+        </section>
+
+        <!-- Admin Controls Bar (Visible only in Admin Mode) -->
+        <section id="admin-bar" class="hidden bg-slate-900 text-white rounded-2xl p-4 flex-col sm:flex-row items-start sm:items-center justify-between gap-3 fade-in">
+            <div class="flex items-center gap-2.5">
+                <span class="text-xl">🛡️</span>
+                <div>
+                    <p class="font-bold text-sm">Admin Mode Active</p>
+                    <p class="text-xs text-slate-300">Set the vote threshold for auto-approval and assign performance slots.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-xl">
+                <label for="threshold-input" class="text-xs font-medium text-slate-300 whitespace-nowrap">Votes needed:</label>
+                <input type="number" id="threshold-input" min="1" max="100" value="3"
+                    class="w-16 px-2 py-1 rounded-lg bg-slate-700 text-white text-sm font-bold text-center border border-slate-600 outline-none">
+                <button onclick="updateThreshold()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                    Save
+                </button>
+            </div>
+        </section>
+
+        <!-- Stats Summary Row -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Coming</p>
+                <p id="stat-coming" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Maybe</p>
+                <p id="stat-maybe" class="text-2xl font-bold text-amber-500 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dance Teams</p>
+                <p id="stat-teams" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Approved</p>
+                <p id="stat-approved" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs + Action Button -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-200/70 pb-3">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                <button onclick="switchTab('teams')" id="tab-teams"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-rose-600 text-white shadow-sm">
+                    Teams &amp; Voting
+                </button>
+                <button onclick="switchTab('lineup')" id="tab-lineup"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 hover:bg-rose-50 border border-slate-200">
+                    Approved Lineup
+                </button>
+                <button onclick="switchTab('guests')" id="tab-guests"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 hover:bg-rose-50 border border-slate-200">
+                    Guest List
+                </button>
+            </div>
+            <button onclick="openModal('team-modal')"
+                class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>+</span> New Dance Team
+            </button>
+        </div>
+
+        <!-- TAB 1: Teams & Voting -->
+        <section id="view-teams" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></section>
+
+        <!-- TAB 2: Approved Lineup -->
+        <section id="view-lineup" class="hidden space-y-4"></section>
+
+        <!-- TAB 3: Guest List -->
+        <section id="view-guests" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-3xl p-5 border border-emerald-100 shadow-sm">
+                <h3 class="font-bold text-emerald-700 flex items-center justify-between mb-3">
+                    <span>✅ Coming</span>
+                    <span id="count-coming" class="text-xs bg-emerald-100 px-2.5 py-0.5 rounded-full">0</span>
+                </h3>
+                <ul id="list-coming" class="space-y-2 text-sm"></ul>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-amber-100 shadow-sm">
+                <h3 class="font-bold text-amber-700 flex items-center justify-between mb-3">
+                    <span>🤔 Maybe</span>
+                    <span id="count-maybe" class="text-xs bg-amber-100 px-2.5 py-0.5 rounded-full">0</span>
+                </h3>
+                <ul id="list-maybe" class="space-y-2 text-sm"></ul>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-sm">
+                <h3 class="font-bold text-rose-700 flex items-center justify-between mb-3">
+                    <span>❌ Can't Make It</span>
+                    <span id="count-not_coming" class="text-xs bg-rose-100 px-2.5 py-0.5 rounded-full">0</span>
+                </h3>
+                <ul id="list-not_coming" class="space-y-2 text-sm"></ul>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        Made with love for the big day 💍
+    </footer>
+
+    <!-- App Logic with Optional Firebase Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wedding-dance-app';
+
+        let guestId = null;
+        let guestName = '';
+        let adminMode = false;
+        let currentTab = 'teams';
+        let approvalThreshold = 3;
+
+        // In-memory state (works offline / in preview if Firebase isn't configured)
+        let guests = [
+            { id: 'demo-1', name: 'Ananya (Bride)', rsvp: 'coming', isHost: true },
+            { id: 'demo-2', name: 'Rohan (Groom)', rsvp: 'coming', isHost: true },
+            { id: 'demo-3', name: 'Kavya', rsvp: 'maybe', isHost: false }
+        ];
+        let teams = [
+            {
+                id: 'team-1',
+                name: 'Bride & Friends Flash Mob',
+                song: 'London Thumakda',
+                notes: 'Bright sunglasses & dupattas!',
+                members: [{ id: 'demo-1', name: 'Ananya (Bride)' }],
+                votes: ['demo-1', 'demo-2', 'demo-3'],
+                slot: 'Slot 1 — 8:00 PM'
+            },
+            {
+                id: 'team-2',
+                name: 'Groom Squad Bhangra',
+                song: 'Mundian To Bach Ke',
+                notes: 'High energy, practice on Saturday',
+                members: [{ id: 'demo-2', name: 'Rohan (Groom)' }],
+                votes: ['demo-2'],
+                slot: ''
+            }
+        ];
+
+        // Initialize Firebase if available in environment
+        async function initFirebase() {
+            if (typeof __firebase_config === 'undefined') {
+                document.getElementById('sync-status').textContent = 'Demo Mode (Single Session)';
+                document.getElementById('sync-status').className = 'text-[10px] sm:text-xs text-amber-600 font-medium leading-none';
+                return;
+            }
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                document.getElementById('sync-status').textContent = 'Live Sync On';
+                setupRealtimeListeners();
+            } catch (err) {
+                console.warn('Firebase init failed, running in-memory:', err);
+                document.getElementById('sync-status').textContent = 'Offline Mode';
+            }
+        }
+
+        function setupRealtimeListeners() {
+            if (!db || !currentUser) return;
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_guests'), (snap) => {
+                guests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, (err) => console.error('Guests listener error:', err));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'dance_teams'), (snap) => {
+                teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, (err) => console.error('Teams listener error:', err));
+
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'dance_settings', 'config'), (snap) => {
+                if (snap.exists() && snap.data().threshold) {
+                    approvalThreshold = Number(snap.data().threshold);
+                    document.getElementById('threshold-input').value = approvalThreshold;
+                    renderAll();
+                }
+            }, (err) => console.error('Settings listener error:', err));
+        }
+
+        // Utility: Escape HTML
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // Utility: Toast
+        window.showToast = function(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in pointer-events-auto`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 250);
+            }, 2600);
+        };
+
+        // Modals
+        window.openModal = function(id) {
+            if (id === 'name-modal') {
+                updatePopupHostUI();
+            }
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+        window.closeModal = function(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        // Single-Host Popup UI
+        function updatePopupHostUI() {
+            const currentHost = guests.find(g => g.isHost);
+            const emptyDiv = document.getElementById('popup-host-empty');
+            const takenDiv = document.getElementById('popup-host-taken');
+            const checkbox = document.getElementById('popup-is-host-checkbox');
+            if (!emptyDiv || !takenDiv || !checkbox) return;
+
+            if (currentHost && currentHost.id !== guestId) {
+                emptyDiv.classList.add('hidden');
+                takenDiv.classList.remove('hidden');
+                document.getElementById('popup-current-host-name').textContent = currentHost.name;
+                checkbox.checked = false;
+            } else {
+                emptyDiv.classList.remove('hidden');
+                takenDiv.classList.add('hidden');
+                checkbox.checked = !!(currentHost && currentHost.id === guestId);
+            }
+        }
+
+        window.enableChangeHostInPopup = function() {
+            document.getElementById('popup-host-taken').classList.add('hidden');
+            document.getElementById('popup-host-empty').classList.remove('hidden');
+            document.getElementById('popup-is-host-checkbox').checked = true;
+        };
+
+        // Helper to enforce only 1 host at a time
+        async function setSingleHost(targetGuestId, targetName, makeHost) {
+            if (makeHost) {
+                // Remove host status from everyone else
+                for (const g of guests) {
+                    if (g.id !== targetGuestId && g.isHost) {
+                        g.isHost = false;
+                        if (currentUser && db) {
+                            try {
+                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_guests', g.id), { isHost: false });
+                            } catch (err) { console.error(err); }
+                        }
+                    }
+                }
+            }
+            const existing = guests.find(g => g.id === targetGuestId);
+            if (existing) {
+                existing.name = targetName || existing.name;
+                existing.isHost = makeHost;
+            } else {
+                guests.push({ id: targetGuestId, name: targetName, rsvp: 'coming', isHost: makeHost });
+            }
+            if (currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_guests', targetGuestId), {
+                        name: targetName,
+                        isHost: makeHost,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) { console.error(err); }
+            }
+        }
+
+        // Admin Mode
+        window.toggleAdminMode = function() {
+            adminMode = !adminMode;
+            const bar = document.getElementById('admin-bar');
+            const btn = document.getElementById('admin-toggle-btn');
+            if (adminMode) {
+                bar.classList.remove('hidden');
+                bar.classList.add('flex');
+                btn.className = 'flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm';
+            } else {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                btn.className = 'flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-600 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition border border-slate-200';
+            }
+            renderAll();
+        };
+
+        window.updateThreshold = async function() {
+            const val = parseInt(document.getElementById('threshold-input').value, 10);
+            if (!val || val < 1) return;
+            approvalThreshold = val;
+            renderAll();
+            if (currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_settings', 'config'), { threshold: val }, { merge: true });
+                } catch (err) { console.error(err); }
+            }
+            showToast(`Approval threshold set to ${val} votes`);
+        };
+
+        // Name Form Submit
+        document.getElementById('name-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const val = document.getElementById('guest-name-input').value.trim();
+            if (!val) return;
+            const wantsHost = document.getElementById('popup-is-host-checkbox').checked;
+
+            guestName = val;
+            guestId = currentUser ? currentUser.uid : 'guest-' + val.toLowerCase().replace(/[^a-z0-9]/g, '-');
+            document.getElementById('header-user-name').textContent = guestName;
+            closeModal('name-modal');
+
+            const existing = guests.find(g => g.id === guestId);
+            if (!existing) {
+                guests.push({ id: guestId, name: guestName, rsvp: 'coming', isHost: false });
+            } else {
+                existing.name = guestName;
+            }
+
+            if (wantsHost) {
+                await setSingleHost(guestId, guestName, true);
+            } else if (existing && existing.isHost) {
+                await setSingleHost(guestId, guestName, false);
+            } else if (currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_guests', guestId), {
+                        name: guestName,
+                        rsvp: existing ? existing.rsvp : 'coming',
+                        isHost: false,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) { console.error(err); }
+            }
+            renderAll();
+            showToast(wantsHost ? `Welcome, ${guestName}! You're the Host ✨` : `Welcome, ${guestName}! 🎉`);
+        });
+
+        // RSVP
+        window.setRSVP = async function(status) {
+            if (!guestId) return openModal('name-modal');
+            const existing = guests.find(g => g.id === guestId);
+            if (existing) {
+                existing.rsvp = status;
+            } else {
+                guests.push({ id: guestId, name: guestName, rsvp: status, isHost: false });
+            }
+            renderAll();
+
+            const labels = { coming: "You're marked as Coming! 🎉", maybe: "Marked as Maybe", not_coming: "Marked as Can't Make It" };
+            showToast(labels[status]);
+
+            if (currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_guests', guestId), {
+                        name: guestName,
+                        rsvp: status,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        // Hosting Toggle
+        window.toggleHosting = async function() {
+            if (!guestId) return openModal('name-modal');
+            const existing = guests.find(g => g.id === guestId);
+            const newVal = !(existing && existing.isHost);
+            await setSingleHost(guestId, guestName, newVal);
+            renderAll();
+            showToast(newVal ? "You are now the Event Host! ✨" : "Host badge removed");
+        };
+
+        // Create Team
+        document.getElementById('team-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!guestId) return openModal('name-modal');
+            const name = document.getElementById('team-name-input').value.trim();
+            const song = document.getElementById('team-song-input').value.trim();
+            const notes = document.getElementById('team-notes-input').value.trim();
+            if (!name) return;
+
+            const id = 'team-' + Date.now();
+            const newTeam = {
+                id,
+                name,
+                song,
+                notes,
+                members: [{ id: guestId, name: guestName }],
+                votes: [guestId],
+                slot: ''
+            };
+            teams.unshift(newTeam);
+            document.getElementById('team-form').reset();
+            closeModal('team-modal');
+            renderAll();
+            showToast('Dance team created! 🎉');
+
+            if (currentUser && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', id), newTeam);
+                } catch (err) { console.error(err); }
+            }
+        });
+
+        // Join / Leave Team
+        window.toggleJoinTeam = async function(teamId) {
+            if (!guestId) return openModal('name-modal');
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            team.members = team.members || [];
+            const idx = team.members.findIndex(m => m.id === guestId);
+            if (idx >= 0) {
+                team.members.splice(idx, 1);
+                showToast(`Left ${team.name}`);
+            } else {
+                team.members.push({ id: guestId, name: guestName });
+                showToast(`Joined ${team.name}! 💃`);
+            }
+            renderAll();
+
+            if (currentUser && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', teamId), { members: team.members });
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        // Vote Team
+        window.toggleVoteTeam = async function(teamId) {
+            if (!guestId) return openModal('name-modal');
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            team.votes = team.votes || [];
+            const idx = team.votes.indexOf(guestId);
+            if (idx >= 0) {
+                team.votes.splice(idx, 1);
+            } else {
+                team.votes.push(guestId);
+            }
+            renderAll();
+
+            if (currentUser && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', teamId), { votes: team.votes });
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        // Delete Team (Admin)
+        window.deleteTeam = async function(teamId) {
+            teams = teams.filter(t => t.id !== teamId);
+            renderAll();
+            showToast('Team removed');
+            if (currentUser && db) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', teamId));
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        // Admin Slot Modal
+        window.openSlotModal = function(teamId) {
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            document.getElementById('slot-team-id').value = teamId;
+            document.getElementById('slot-modal-team-name').textContent = `Assign performance slot for "${team.name}"`;
+            document.getElementById('slot-time-input').value = team.slot || '';
+            openModal('admin-slot-modal');
+        };
+
+        document.getElementById('admin-slot-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamId = document.getElementById('slot-team-id').value;
+            const slot = document.getElementById('slot-time-input').value.trim();
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            team.slot = slot;
+            closeModal('admin-slot-modal');
+            renderAll();
+            showToast(slot ? `Slot saved: ${slot}` : 'Slot cleared');
+
+            if (currentUser && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', teamId), { slot });
+                } catch (err) { console.error(err); }
+            }
+        });
+
+        window.clearTeamSlot = async function() {
+            const teamId = document.getElementById('slot-team-id').value;
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            team.slot = '';
+            closeModal('admin-slot-modal');
+            renderAll();
+            showToast('Slot cleared');
+            if (currentUser && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dance_teams', teamId), { slot: '' });
+                } catch (err) { console.error(err); }
+            }
+        };
+
+        // Render Functions
+        function renderAll() {
+            const me = guests.find(g => g.id === guestId);
+
+            // RSVP Buttons
+            ['coming', 'maybe', 'not_coming'].forEach(st => {
+                const btn = document.getElementById(`rsvp-${st}`);
+                if (!btn) return;
+                if (me && me.rsvp === st) {
+                    const colors = {
+                        coming: 'bg-emerald-600 border-emerald-600 text-white shadow-sm',
+                        maybe: 'bg-amber-500 border-amber-500 text-white shadow-sm',
+                        not_coming: 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                    };
+                    btn.className = `flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-1.5 ${colors[st]}`;
+                } else {
+                    btn.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+                }
+            });
+
+            // Hosting Button
+            const hostBtn = document.getElementById('btn-hosting');
+            if (hostBtn) {
+                if (me && me.isHost) {
+                    hostBtn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-1.5 bg-purple-600 border-purple-600 text-white shadow-sm';
+                    hostBtn.innerHTML = '<span>✨</span> Hosting';
+                } else {
+                    hostBtn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold border transition flex items-center justify-center gap-1.5 bg-white border-slate-200 text-slate-600 hover:border-purple-300 hover:bg-purple-50';
+                    hostBtn.innerHTML = "<span>✨</span> I'm Hosting";
+                }
+            }
+
+            // Stats
+            const comingCount = guests.filter(g => g.rsvp === 'coming').length;
+            const maybeCount = guests.filter(g => g.rsvp === 'maybe').length;
+            const approvedTeams = teams.filter(t => (t.votes || []).length >= approvalThreshold || t.slot);
+
+            document.getElementById('stat-coming').textContent = comingCount;
+            document.getElementById('stat-maybe').textContent = maybeCount;
+            document.getElementById('stat-teams').textContent = teams.length;
+            document.getElementById('stat-approved').textContent = approvedTeams.length;
+
+            // Teams Grid
+            const teamsContainer = document.getElementById('view-teams');
+            if (teams.length === 0) {
+                teamsContainer.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-dashed border-rose-200 text-slate-500">No dance teams yet. Click <strong>+ New Dance Team</strong> to start one!</div>`;
+            } else {
+                const sorted = [...teams].sort((a, b) => (b.votes || []).length - (a.votes || []).length);
+                teamsContainer.innerHTML = sorted.map(t => {
+                    const voteList = t.votes || [];
+                    const memberList = t.members || [];
+                    const isApproved = voteList.length >= approvalThreshold || !!t.slot;
+                    const hasVoted = guestId && voteList.includes(guestId);
+                    const hasJoined = guestId && memberList.some(m => m.id === guestId);
+
+                    return `
+                        <div class="bg-white rounded-3xl p-5 border ${isApproved ? 'border-purple-200 ring-1 ring-purple-100' : 'border-rose-100'} shadow-sm flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-start justify-between gap-2 mb-2">
+                                    <h3 class="font-bold text-slate-900 text-lg leading-snug">${escapeHtml(t.name)}</h3>
+                                    ${isApproved ? `<span class="shrink-0 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[10px] font-bold uppercase tracking-wider">Approved</span>` : `<span class="shrink-0 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider">Voting</span>`}
+                                </div>
+                                ${t.song ? `<p class="text-xs font-medium text-rose-600 mb-1.5">🎵 ${escapeHtml(t.song)}</p>` : ''}
+                                ${t.notes ? `<p class="text-xs text-slate-500 mb-3">${escapeHtml(t.notes)}</p>` : ''}
+                                ${t.slot ? `<div class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold mb-3">🕒 ${escapeHtml(t.slot)}</div>` : ''}
+
+                                <div class="mt-2">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Dancers (${memberList.length})</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${memberList.length > 0 ? memberList.map(m => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs">${escapeHtml(m.name)}</span>`).join('') : `<span class="text-xs text-slate-400">No dancers yet</span>`}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-3 border-t border-slate-100">
+                                <div class="flex gap-2">
+                                    <button onclick="toggleJoinTeam('${t.id}')"
+                                        class="flex-1 py-2 rounded-xl text-xs font-semibold transition border ${hasJoined ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                                        ${hasJoined ? '✓ Joined' : '+ Join Team'}
+                                    </button>
+                                    <button onclick="toggleVoteTeam('${t.id}')"
+                                        class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition border ${hasVoted ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">
+                                        <span>${hasVoted ? '❤️' : '🤍'}</span>
+                                        <span>${voteList.length}</span>
+                                    </button>
+                                </div>
+                                ${adminMode ? `
+                                    <div class="flex gap-2">
+                                        <button onclick="openSlotModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+                                            🕒 Assign Slot
+                                        </button>
+                                        <button onclick="deleteTeam('${t.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+                                            Delete
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Approved Lineup
+            const lineupContainer = document.getElementById('view-lineup');
+            if (approvedTeams.length === 0) {
+                lineupContainer.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center border border-dashed border-purple-200 text-slate-500">No teams have reached ${approvalThreshold} votes yet. Keep voting!</div>`;
+            } else {
+                lineupContainer.innerHTML = approvedTeams.map((t, i) => `
+                    <div class="bg-white rounded-2xl p-5 border border-purple-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 font-bold flex items-center justify-center shrink-0">${i + 1}</div>
+                            <div>
+                                <h3 class="font-bold text-slate-900">${escapeHtml(t.name)}</h3>
+                                <p class="text-xs text-slate-500">${t.song ? '🎵 ' + escapeHtml(t.song) + ' • ' : ''}${(t.members || []).length} dancers • ${(t.votes || []).length} votes</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-xl text-xs font-bold ${t.slot ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                ${t.slot ? '🕒 ' + escapeHtml(t.slot) : '⏳ Slot Pending'}
+                            </span>
+                            ${adminMode ? `<button onclick="openSlotModal('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">Edit Slot</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Guest Lists
+            renderGuestList('coming');
+            renderGuestList('maybe');
+            renderGuestList('not_coming');
+        }
+
+        function renderGuestList(status) {
+            const list = guests.filter(g => g.rsvp === status);
+            document.getElementById(`count-${status}`).textContent = list.length;
+            const ul = document.getElementById(`list-${status}`);
+            if (list.length === 0) {
+                ul.innerHTML = `<li class="text-xs text-slate-400 italic py-2">No one here yet.</li>`;
+                return;
+            }
+            ul.innerHTML = list.map(g => {
+                const myTeams = teams.filter(t => (t.members || []).some(m => m.id === g.id)).map(t => t.name);
+                return `
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-800">${escapeHtml(g.name)} ${g.id === guestId ? '<span class="text-xs font-normal text-rose-500">(You)</span>' : ''}</span>
+                            ${g.isHost ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold uppercase tracking-wider">Host</span>` : ''}
+                        </div>
+                        ${myTeams.length > 0 ? `<span class="text-xs text-slate-500 mt-0.5">Dancing in: ${escapeHtml(myTeams.join(', '))}</span>` : `<span class="text-xs text-slate-400 mt-0.5">No team yet</span>`}
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // Boot
+        window.onload = async function() {
+            renderAll();
+            openModal('name-modal');
+            await initFirebase();
+        };
+
+        // Share Modal Functions
+        window.openShareModal = function() {
+            const url = window.location.href;
+            const isPreview = url.startsWith('blob:') || url.startsWith('about:') || url.includes('srcdoc');
+            const urlInput = document.getElementById('share-url-input');
+            const warning = document.getElementById('preview-warning');
+            if (urlInput) urlInput.value = url;
+            if (warning) {
+                if (isPreview) {
+                    warning.classList.remove('hidden');
+                } else {
+                    warning.classList.add('hidden');
+                }
+            }
+            openModal('share-modal');
+        };
+
+        window.copyShareUrlFromModal = function() {
+            const urlInput = document.getElementById('share-url-input');
+            if (!urlInput) return;
+            urlInput.select();
+            navigator.clipboard?.writeText(urlInput.value).then(() => {
+                showToast('Link copied! Share it with your family 💌');
+            }).catch(() => {
+                document.execCommand('copy');
+                showToast('Link copied! Share it with your family 💌');
+            });
+        };
+
+        window.shareOnWhatsApp = function() {
+            const url = document.getElementById('share-url-input')?.value || window.location.href;
+            const text = `Join our Wedding Dance Planner! Mark your RSVP, join a dance team, and vote on songs: ${url}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        };
+    </script>
+</body>
+</html>
